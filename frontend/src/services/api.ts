@@ -143,7 +143,7 @@ export async function fetchTtsAudioApi(
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ text, lang }),
       },
-      10000
+      15000
     );
     if (!res.ok) return null;
     const blob = await res.blob();
@@ -173,7 +173,7 @@ export async function analyzeFrameApi(params: {
     const res = await fetchWithTimeout(
       `${API_BASE}/api/analyze-frame`,
       { method: "POST", body: form },
-      12000
+      35000
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = (await res.json()) as AnalyzeFrameResponse;

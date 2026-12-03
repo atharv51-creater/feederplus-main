@@ -287,44 +287,12 @@ async def analyze_frame(
     station = state.stations[station_id]
     gemini_settings = get_gemini_settings()
 
-    if simulate or image is None:
-        reason = "simulate=true" if simulate else "no_image_uploaded"
-        logger.info("[FeederPulse] /api/analyze-frame -> FALLBACK (station=%s, reason=%s)", station_id, reason)
-        result = get_cached_analysis_fallback(station_id, scenario=scenario)
-        rec = result.recommendation
-        rec.id = f"rec-{station_id}-{uuid.uuid4().hex[:6]}"
-        rec.source = "simulated" if simulate else "live_schedule"
-        state.add_recommendation(rec)
-        station["surge_level"] = result.forecast.surge_level
-        station["baseline_exits"] = result.forecast.predicted_exiting_passengers
-        state.active_driver_station_id = station_id
-        state.touch()
-        _persist_station(station_id, station)
-        _persist_recommendation(rec)
-        result.is_fallback = True
-        result.used_fallback = True
-        return result
-
-    image_bytes = await image.read()
-    mime_type = image.content_type or "image/jpeg"
-
-    perception = (
-        analyze_platform_frame(
-            image_bytes=image_bytes,
-            mime_type=mime_type,
-            station_name=station["name"],
-            line_name=station["line_name"],
-        )
-        if image_bytes
-        else None
-    )
-
-    def _build_fallback_response(reason_label: str) -> AnalyzeFrameResponse:
-        logger.warning("[FeederPulse] /api/analyze-frame -> FALLBACK (station=%s, reason=%s)", station_id, reason_label)
+    def _build_fallback_response(reason_label: str, rec_source: str = "simulated") -> AnalyzeFrameResponse:
+        logger.info("[FeederPulse] /api/analyze-frame -> FALLBACK (station=%s, reason=%s)", station_id, reason_label)
         fallback = get_cached_analysis_fallback(station_id, scenario=scenario)
         rec_fb = fallback.recommendation
         rec_fb.id = f"rec-{station_id}-{uuid.uuid4().hex[:6]}"
-        rec_fb.source = "simulated"
+        rec_fb.source = rec_source  # type: ignore[assignment]
         state.add_recommendation(rec_fb)
         station["surge_level"] = fallback.forecast.surge_level
         station["baseline_exits"] = fallback.forecast.predicted_exiting_passengers
@@ -342,15 +310,39 @@ async def analyze_frame(
             model_used="cached-fallback",
         )
 
-    if perception is None:
-        reason = (
-            "empty_image"
-            if not image_bytes
-            else "missing_api_key"
-            if not gemini_settings.api_key
-            else "gemini_vision_error"
+    image_bytes = await image.read() if image is not None else b""
+    mime_type = (image.content_type if image is not None else None) or "image/jpeg"
+
+    if simulate or image is None:
+        if not gemini_settings.api_key:
+            reason = "simulate=true_no_api_key" if simulate else "no_image_uploaded"
+            return _build_fallback_response(reason, rec_source="simulated" if simulate else "live_schedule")
+        # Use simulated platform camera perception + run live Gemini reasoning & multilingual alerts
+        perception = get_cached_analysis_fallback(station_id, scenario=scenario).perception
+        rec_source = "simulated"
+        vision_or_reasoning_model = gemini_settings.reasoning_model
+    else:
+        perception = (
+            analyze_platform_frame(
+                image_bytes=image_bytes,
+                mime_type=mime_type,
+                station_name=station["name"],
+                line_name=station["line_name"],
+            )
+            if image_bytes
+            else None
         )
-        return _build_fallback_response(reason)
+        if perception is None:
+            reason = (
+                "empty_image"
+                if not image_bytes
+                else "missing_api_key"
+                if not gemini_settings.api_key
+                else "gemini_vision_error"
+            )
+            return _build_fallback_response(reason)
+        rec_source = "gemini_vision"
+        vision_or_reasoning_model = gemini_settings.vision_model
 
     try:
         plan = build_surge_forecast(station, perception)
@@ -381,13 +373,16 @@ async def analyze_frame(
             next_train_eta_min=forecast.next_train_eta_min,
             context_tags=perception.context_tags,
             status="pending",
-            source="gemini_vision",
+            source=rec_source,  # type: ignore[arg-type]
             driver_alerts=alerts,
             created_at=datetime.now(timezone.utc).isoformat(),
         )
     except Exception as exc:
         logger.warning("[FeederPulse] Live Gemini forecast/comms failed: %s", exc)
         return _build_fallback_response("gemini_pipeline_error")
+
+    used_live = bool(plan.get("used_live_gemini", True))
+    active_model = str(plan.get("model_used") or vision_or_reasoning_model)
 
     state.add_recommendation(rec)
     station["surge_level"] = forecast.surge_level
@@ -435,9 +430,9 @@ async def analyze_frame(
         perception=perception,
         forecast=forecast,
         recommendation=rec,
-        is_fallback=False,
-        used_fallback=False,
-        model_used=gemini_settings.vision_model,
+        is_fallback=not used_live,
+        used_fallback=not used_live,
+        model_used=active_model if used_live else "cached-fallback",
     )
 
 

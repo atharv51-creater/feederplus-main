@@ -49,26 +49,35 @@ def build_surge_forecast(
             "- synced_badge_text must be concise, e.g., 'Synced · Bus 214 Held'\n"
             "- top_corridors must list up to 3 destination strings."
         )
-        try:
-            response = client.models.generate_content(
-                model=settings.reasoning_model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=_ForecastAndDispatchPlan,
-                ),
-            )
-            if response.text:
-                parsed = _ForecastAndDispatchPlan.model_validate_json(response.text)
-                data = parsed.model_dump()
-                valid_actions = {"hold_bus", "dispatch_extra_feeder", "stage_shared_autos"}
-                if data.get("action_type") not in valid_actions:
-                    data["action_type"] = "hold_bus"
-                data["extra_autos"] = max(0, int(data.get("extra_autos") or 0))
-                data["used_live_gemini"] = True
-                return data
-        except Exception as exc:
-            logger.warning("[FeederPulse] forecast.py Gemini error (%s): %s", settings.reasoning_model, exc)
+        candidate_models = []
+        for m in (settings.reasoning_model, settings.vision_model, "gemini-3.5-flash-lite"):
+            if m and m not in candidate_models:
+                candidate_models.append(m)
+
+        for model_name in candidate_models:
+            try:
+                thinking_lvl = "minimal" if "lite" in model_name else "low"
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=_ForecastAndDispatchPlan,
+                        thinking_config=types.ThinkingConfig(thinking_level=thinking_lvl),  # type: ignore[arg-type]
+                    ),
+                )
+                if response.text:
+                    parsed = _ForecastAndDispatchPlan.model_validate_json(response.text)
+                    data = parsed.model_dump()
+                    valid_actions = {"hold_bus", "dispatch_extra_feeder", "stage_shared_autos"}
+                    if data.get("action_type") not in valid_actions:
+                        data["action_type"] = "hold_bus"
+                    data["extra_autos"] = max(0, int(data.get("extra_autos") or 0))
+                    data["used_live_gemini"] = True
+                    data["model_used"] = model_name
+                    return data
+            except Exception as exc:
+                logger.warning("[FeederPulse] forecast.py Gemini error (%s): %s", model_name, exc)
 
     # Deterministic structured fallback using live station state + perception
     predicted = max(perception.estimated_exit_count, station["baseline_exits"])

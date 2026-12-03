@@ -40,19 +40,27 @@ def generate_driver_alerts(
             f"Demand Level: {severity}\n"
             "Example English format: 'Balewadi Exit · High demand in 8 min · Shared rides to Baner'"
         )
-        try:
-            response = client.models.generate_content(
-                model=settings.reasoning_model,
-                contents=prompt,
-                config=types.GenerateContentConfig(
-                    response_mime_type="application/json",
-                    response_schema=MultilingualAlert,
-                ),
-            )
-            if response.text:
-                return MultilingualAlert.model_validate_json(response.text)
-        except Exception as exc:
-            logger.warning("[FeederPulse] comms.py Gemini alert error (%s): %s", settings.reasoning_model, exc)
+        candidate_models = []
+        for m in (settings.reasoning_model, settings.vision_model, "gemini-3.5-flash-lite"):
+            if m and m not in candidate_models:
+                candidate_models.append(m)
+
+        for model_name in candidate_models:
+            try:
+                thinking_lvl = "minimal" if "lite" in model_name else "low"
+                response = client.models.generate_content(
+                    model=model_name,
+                    contents=prompt,
+                    config=types.GenerateContentConfig(
+                        response_mime_type="application/json",
+                        response_schema=MultilingualAlert,
+                        thinking_config=types.ThinkingConfig(thinking_level=thinking_lvl),  # type: ignore[arg-type]
+                    ),
+                )
+                if response.text:
+                    return MultilingualAlert.model_validate_json(response.text)
+            except Exception as exc:
+                logger.warning("[FeederPulse] comms.py Gemini alert error (%s): %s", model_name, exc)
 
     demand_en = "High demand" if severity == "high" else "Steady demand"
     demand_hi = "ज़्यादा भीड़" if severity == "high" else "सामान्य से अधिक भीड़"
@@ -76,77 +84,71 @@ def _pcm_l16_to_wav(pcm_bytes: bytes, sample_rate: int = 24000) -> bytes:
 
 
 def synthesize_driver_tts(text: str, lang: str = "mr") -> Optional[Tuple[bytes, str]]:
-    """Generate spoken audio bytes for the driver alert using GEMINI_TTS_MODEL."""
-    client = get_genai_client()
-    if client is None:
+    """Generate spoken audio bytes for the driver alert using GEMINI_TTS_MODEL on v1beta."""
+    client_beta = get_genai_client(api_version="v1beta", timeout_ms=15000)
+    if client_beta is None:
         return None
 
     settings = get_gemini_settings()
-    bcp47 = _LANG_BCP47.get(lang, "en-IN")
-    tts_model = settings.tts_model
+    tts_models = []
+    for m in (settings.tts_model, "gemini-3.8-flash-lite-tts", "gemini-3.8-flash-tts"):
+        if m and m not in tts_models:
+            tts_models.append(m)
 
-    # 1) Try Interactions API first (recommended for gemini-3.8-flash-lite-tts unary audio/wav)
-    try:
-        interaction = client.interactions.create(
-            model=tts_model,
-            input=[
-                {
-                    "type": "text",
-                    "text": text,
-                    "annotations": [
-                        {
-                            "type": "speech_metadata",
-                            "speaker": "Kore",
-                            "style": "Clear, brisk Indian transit dispatcher voice",
-                        }
-                    ],
-                }
-            ],
-            response_format={"type": "audio", "mime_type": "audio/wav"},
-            store=False,
-        )
-        audio = getattr(interaction, "output_audio", None)
-        if audio and getattr(audio, "data", None):
-            raw = audio.data
-            audio_bytes = base64.b64decode(raw) if isinstance(raw, str) else bytes(raw)
-            mime_type = getattr(audio, "mime_type", None) or "audio/wav"
-            if audio_bytes:
-                logger.info("[FeederPulse] /api/tts -> LIVE GEMINI INTERACTIONS (model=%s, lang=%s)", tts_model, lang)
-                return audio_bytes, mime_type
-    except Exception as exc:
-        logger.warning("[FeederPulse] TTS interactions fallback to generate_content (%s): %s", tts_model, exc)
+    for tts_model in tts_models:
+        # 1) Interactions API (v1beta) with speech_metadata + speech_config
+        try:
+            interaction = client_beta.interactions.create(
+                model=tts_model,
+                input=[
+                    {
+                        "type": "user_input",
+                        "content": [
+                            {
+                                "type": "text",
+                                "text": text,
+                                "annotations": [
+                                    {
+                                        "type": "speech_metadata",
+                                        "style": "Clear, brisk Indian transit dispatcher voice",
+                                    }
+                                ],
+                            }
+                        ],
+                    }
+                ],
+                response_format={"type": "audio"},
+                generation_config={"speech_config": [{"voice": "Kore"}]},
+                store=False,
+            )
+            audio = getattr(interaction, "output_audio", None)
+            if audio and getattr(audio, "data", None):
+                raw = audio.data
+                audio_bytes = base64.b64decode(raw) if isinstance(raw, str) else bytes(raw)
+                mime_type = getattr(audio, "mime_type", None) or "audio/wav"
+                if audio_bytes:
+                    logger.info("[FeederPulse] /api/tts -> LIVE GEMINI INTERACTIONS (model=%s, lang=%s)", tts_model, lang)
+                    return audio_bytes, mime_type
+        except Exception as exc:
+            logger.warning("[FeederPulse] TTS speech_config fallback (%s): %s", tts_model, exc)
 
-    # 2) Try generate_content with AUDIO modality (supports custom/legacy TTS models if configured)
-    try:
-        response = client.models.generate_content(
-            model=tts_model,
-            contents=text,
-            config=types.GenerateContentConfig(
-                response_modalities=["AUDIO"],
-                speech_config=types.SpeechConfig(
-                    language_code=bcp47,
-                    voice_config=types.VoiceConfig(
-                        prebuilt_voice_config=types.PrebuiltVoiceConfig(voice_name="Kore")
-                    ),
-                ),
-            ),
-        )
-        candidates = getattr(response, "candidates", None) or []
-        for cand in candidates:
-            parts = getattr(getattr(cand, "content", None), "parts", None) or []
-            for part in parts:
-                inline = getattr(part, "inline_data", None)
-                if inline and getattr(inline, "data", None):
-                    raw = inline.data
-                    audio_bytes = base64.b64decode(raw) if isinstance(raw, str) else bytes(raw)
-                    mime = (getattr(inline, "mime_type", None) or "audio/wav").lower()
-                    if "l16" in mime or "pcm" in mime:
-                        audio_bytes = _pcm_l16_to_wav(audio_bytes)
-                        mime = "audio/wav"
-                    if audio_bytes:
-                        logger.info("[FeederPulse] /api/tts -> LIVE GEMINI GENERATE_CONTENT (model=%s, lang=%s)", tts_model, lang)
-                        return audio_bytes, mime
-    except Exception as exc:
-        logger.warning("[FeederPulse] /api/tts -> FALLBACK (%s): %s", tts_model, exc)
+        # 2) Interactions API (v1beta) simple audio modality fallback
+        try:
+            interaction = client_beta.interactions.create(
+                model=tts_model,
+                input=text,
+                response_modalities=["audio"],
+                store=False,
+            )
+            audio = getattr(interaction, "output_audio", None)
+            if audio and getattr(audio, "data", None):
+                raw = audio.data
+                audio_bytes = base64.b64decode(raw) if isinstance(raw, str) else bytes(raw)
+                mime_type = getattr(audio, "mime_type", None) or "audio/wav"
+                if audio_bytes:
+                    logger.info("[FeederPulse] /api/tts -> LIVE GEMINI INTERACTIONS SIMPLE (model=%s, lang=%s)", tts_model, lang)
+                    return audio_bytes, mime_type
+        except Exception as exc:
+            logger.warning("[FeederPulse] /api/tts -> FALLBACK (%s): %s", tts_model, exc)
 
     return None

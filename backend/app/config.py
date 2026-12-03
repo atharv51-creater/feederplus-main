@@ -66,7 +66,7 @@ def get_gemini_settings() -> GeminiSettings:
 
     return GeminiSettings(
         api_key=api_key,
-        reasoning_model=os.getenv("GEMINI_REASONING_MODEL", "gemini-3.8-flash").strip(),
+        reasoning_model=os.getenv("GEMINI_REASONING_MODEL", "gemini-4-hydrogen").strip(),
         vision_model=os.getenv("GEMINI_VISION_MODEL", "gemini-3.5-flash-lite").strip(),
         tts_model=os.getenv("GEMINI_TTS_MODEL", "gemini-3.8-flash-lite-tts").strip(),
     )
@@ -115,8 +115,11 @@ def get_app_settings() -> AppSettings:
     )
 
 
-def get_genai_client() -> Optional[genai.Client]:
+def get_genai_client(api_version: Optional[str] = None, timeout_ms: int = 20000) -> Optional[genai.Client]:
     settings = get_gemini_settings()
     if not settings.api_key:
         return None
-    return genai.Client(api_key=settings.api_key)
+    http_options: dict[str, object] = {"timeout": timeout_ms}
+    if api_version:
+        http_options["api_version"] = api_version
+    return genai.Client(api_key=settings.api_key, http_options=http_options)
