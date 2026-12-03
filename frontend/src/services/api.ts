@@ -329,8 +329,12 @@ function buildLocalChatFallback(
 
   if (q.includes("worst") || q.includes("surge") || q.includes("high") || q.includes("crowd")) {
     const top = high[0] ?? active;
+    const bullets = high
+      .slice(0, 3)
+      .map((s) => `• ${s.short_name} (${s.line_name}): ${s.baseline_exits} exits · Train in ${s.next_train_eta_min} min`)
+      .join("\n");
     return {
-      reply: `Highest surge: ${top.short_name} (${top.baseline_exits} exits in ${top.next_train_eta_min} min). Feeder ${top.feeder_bus.route} serves ${top.auto_pool.corridor}.`,
+      reply: `**Top Surge Stations**\n${bullets || `• ${top.short_name}: ${top.baseline_exits} exits`}\n→ **Action:** Hold ${top.feeder_bus.route} and stage shared autos to ${top.auto_pool.corridor}.`,
       suggested_station_id: top.id,
       is_fallback: true,
       model_used: "local-demo-cache",
@@ -338,7 +342,7 @@ function buildLocalChatFallback(
   }
 
   return {
-    reply: `${active.short_name} (${active.line_name}): ${active.baseline_exits} est. exits, next train in ${active.next_train_eta_min} min. Feeder ${active.feeder_bus.route}; auto pool ₹${active.auto_pool.fare_inr} toward ${active.auto_pool.corridor}.`,
+    reply: `**${active.short_name} · ${active.line_name}**\n• Demand: ${active.surge_level} · ${active.baseline_exits} exits · Train in ${active.next_train_eta_min} min\n• Feeder Bus: ${active.feeder_bus.route} (${active.feeder_bus.held_for_train ? "Held" : "On schedule"})\n• Shared Auto: ₹${active.auto_pool.fare_inr} to ${active.auto_pool.corridor} (${active.auto_pool.seats_filled}/${active.auto_pool.seats_total} seats)\n→ **Action:** Keep ${active.feeder_bus.route} synced with incoming train.`,
     suggested_station_id: active.id,
     is_fallback: true,
     model_used: "local-demo-cache",
@@ -365,7 +369,7 @@ export async function sendChatQueryApi(params: {
           history: params.history,
         }),
       },
-      18000
+      7500
     );
     if (!res.ok) throw new Error(`HTTP ${res.status}`);
     const data = (await res.json()) as ChatApiResponse;
