@@ -180,7 +180,7 @@ export const DispatcherView: React.FC = () => {
         </div>
 
         {/* Scrollable Rail Body */}
-        <div className="flex-1 overflow-y-auto rail-scroll p-5 pb-24 space-y-5">
+        <div className="flex-1 overflow-y-auto rail-scroll p-5 space-y-5">
           {/* Selected Station Live Summary (when selected station has no active surge card yet) */}
           {!hasSelectedStationCard && (
             <div className="bg-white rounded-xl border border-[#1A73E8]/50 ring-2 ring-[#1A73E8]/10 p-5 space-y-2">

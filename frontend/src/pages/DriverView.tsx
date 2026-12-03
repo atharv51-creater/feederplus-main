@@ -209,7 +209,7 @@ export const DriverView: React.FC = () => {
   };
 
   return (
-    <main className="min-h-[calc(100vh-56px)] bg-[#F8F9FA] px-4 pt-8 pb-24 flex flex-col items-center justify-center">
+    <main className="min-h-[calc(100vh-56px)] bg-[#F8F9FA] px-4 py-8 flex flex-col items-center justify-center">
       <div className="w-full max-w-md space-y-5">
         {/* Clean 3-Way Language Toggle */}
         <div

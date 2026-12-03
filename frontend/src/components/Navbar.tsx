@@ -2,6 +2,7 @@ import React, { useState } from "react";
 import { Link } from "react-router-dom";
 import { RotateCcw } from "lucide-react";
 import { useTransit } from "../context/TransitContext";
+import { RoleDock } from "./RoleDock";
 
 export const Navbar: React.FC = () => {
   const { backendOnline, isResetting, resetDemo } = useTransit();
@@ -15,8 +16,8 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-30 h-14 bg-white border-b border-[#E0E3E7]">
-      <div className="h-full max-w-[1600px] mx-auto px-3 sm:px-5 flex items-center justify-between gap-2">
+    <header className="sticky top-0 z-40 h-14 bg-white border-b border-[#E0E3E7]">
+      <div className="h-full max-w-[1600px] mx-auto px-3 sm:px-5 flex items-center justify-between sm:grid sm:grid-cols-3 gap-2">
         {/* Clickable Wordmark -> /dispatcher */}
         <div className="flex items-center justify-start min-w-0">
           <Link
@@ -45,8 +46,11 @@ export const Navbar: React.FC = () => {
           </Link>
         </div>
 
+        {/* Top-Middle Apple-Style Magnification Role Dock */}
+        <RoleDock />
+
         {/* Right-aligned Live Sync pill (triggers POST /api/reset) */}
-        <div className="flex items-center justify-end">
+        <div className="flex items-center justify-end sm:justify-self-end">
           <button
             type="button"
             onClick={handleReset}
@@ -60,7 +64,7 @@ export const Navbar: React.FC = () => {
                 backendOnline ? "bg-[#1E8E3E] animate-pulse" : "bg-[#E37400]"
               }`}
             />
-            <span>{justReset ? "Synced" : "Live Sync"}</span>
+            <span className="hidden sm:inline">{justReset ? "Synced" : "Live Sync"}</span>
             <RotateCcw
               className={`w-3 h-3 text-[#5F6368] ${isResetting ? "animate-spin" : ""}`}
             />

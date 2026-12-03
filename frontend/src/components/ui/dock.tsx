@@ -19,10 +19,10 @@ import React, {
 } from "react";
 import { cn } from "../../lib/utils";
 
-const DOCK_HEIGHT = 112;
-const DEFAULT_MAGNIFICATION = 68;
-const DEFAULT_DISTANCE = 130;
-const DEFAULT_PANEL_HEIGHT = 58;
+const DOCK_HEIGHT = 88;
+const DEFAULT_MAGNIFICATION = 54;
+const DEFAULT_DISTANCE = 115;
+const DEFAULT_PANEL_HEIGHT = 46;
 
 type DockProps = {
   children: React.ReactNode;
@@ -31,6 +31,7 @@ type DockProps = {
   panelHeight?: number;
   magnification?: number;
   spring?: SpringOptions;
+  align?: "top" | "bottom";
 };
 
 type DockItemProps = {
@@ -44,6 +45,7 @@ type DockItemProps = {
 type DockLabelProps = {
   className?: string;
   children: React.ReactNode;
+  placement?: "top" | "bottom";
 };
 
 type DockIconProps = {
@@ -85,16 +87,17 @@ function useDock() {
 function Dock({
   children,
   className,
-  spring = { mass: 0.1, stiffness: 150, damping: 12 },
+  spring = { mass: 0.1, stiffness: 170, damping: 14 },
   magnification = DEFAULT_MAGNIFICATION,
   distance = DEFAULT_DISTANCE,
   panelHeight = DEFAULT_PANEL_HEIGHT,
+  align = "top",
 }: DockProps) {
   const mouseX = useMotionValue(Infinity);
   const isHovered = useMotionValue(0);
 
   const maxHeight = useMemo(() => {
-    return Math.max(DOCK_HEIGHT, magnification + magnification / 2 + 4);
+    return Math.max(DOCK_HEIGHT, magnification + 22);
   }, [magnification]);
 
   const heightRow = useTransform(isHovered, [0, 1], [panelHeight, maxHeight]);
@@ -103,10 +106,13 @@ function Dock({
   return (
     <motion.div
       style={{
-        height,
+        height: align === "top" ? panelHeight : height,
         scrollbarWidth: "none",
       }}
-      className="mx-2 flex max-w-full items-end overflow-visible"
+      className={cn(
+        "mx-2 flex max-w-full overflow-visible",
+        align === "top" ? "items-start" : "items-end"
+      )}
     >
       <motion.div
         onMouseMove={({ pageX }) => {
@@ -118,7 +124,8 @@ function Dock({
           mouseX.set(Infinity);
         }}
         className={cn(
-          "mx-auto flex w-fit gap-3.5 rounded-2xl bg-white/95 backdrop-blur-md border border-[#E0E3E7] px-3.5 shadow-lg",
+          "mx-auto flex w-fit gap-3 rounded-full bg-[#F1F3F4]/95 backdrop-blur-md border border-[#E0E3E7] px-2.5 shadow-xs",
+          align === "top" ? "items-center" : "items-end",
           className
         )}
         style={{ height: panelHeight }}
@@ -152,7 +159,7 @@ function DockItem({
   const widthTransform = useTransform(
     mouseDistance,
     [-distance, 0, distance],
-    [40, magnification, 40]
+    [34, magnification, 34]
   );
 
   const width = useSpring(widthTransform, spring);
@@ -190,7 +197,7 @@ function DockItem({
   );
 }
 
-function DockLabel({ children, className, ...rest }: DockLabelProps) {
+function DockLabel({ children, className, placement = "bottom", ...rest }: DockLabelProps) {
   const restProps = rest as DockInjectedProps;
   const isHovered = restProps.isHovered;
   const [isVisible, setIsVisible] = useState(false);
@@ -203,16 +210,19 @@ function DockLabel({ children, className, ...rest }: DockLabelProps) {
     return () => unsubscribe();
   }, [isHovered]);
 
+  const yOffset = placement === "bottom" ? 8 : -10;
+
   return (
     <AnimatePresence>
       {isVisible && (
         <motion.div
           initial={{ opacity: 0, y: 0 }}
-          animate={{ opacity: 1, y: -10 }}
+          animate={{ opacity: 1, y: yOffset }}
           exit={{ opacity: 0, y: 0 }}
-          transition={{ duration: 0.18 }}
+          transition={{ duration: 0.16 }}
           className={cn(
-            "pointer-events-none absolute -top-7 left-1/2 w-fit whitespace-pre rounded-md border border-[#E0E3E7] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#202124] shadow-sm",
+            "pointer-events-none absolute left-1/2 z-50 w-fit whitespace-pre rounded-md border border-[#E0E3E7] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#202124] shadow-sm",
+            placement === "bottom" ? "-bottom-6" : "-top-7",
             className
           )}
           role="tooltip"
@@ -228,7 +238,7 @@ function DockLabel({ children, className, ...rest }: DockLabelProps) {
 function DockIcon({ children, className, ...rest }: DockIconProps) {
   const restProps = rest as DockInjectedProps;
   const width = restProps.width;
-  const fallbackWidth = useMotionValue(40);
+  const fallbackWidth = useMotionValue(34);
   const widthTransform = useTransform(width ?? fallbackWidth, (val) => val * 0.48);
 
   return (
