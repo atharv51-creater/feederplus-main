@@ -1,12 +1,11 @@
 import React, { useState } from "react";
-import { Link, NavLink, useLocation } from "react-router-dom";
-import { Navigation, Users, LayoutDashboard, RotateCcw } from "lucide-react";
+import { Link } from "react-router-dom";
+import { RotateCcw } from "lucide-react";
 import { useTransit } from "../context/TransitContext";
 
 export const Navbar: React.FC = () => {
-  const { activeStationId, backendOnline, isResetting, resetDemo } = useTransit();
+  const { backendOnline, isResetting, resetDemo } = useTransit();
   const [justReset, setJustReset] = useState(false);
-  const location = useLocation();
 
   const handleReset = async () => {
     if (isResetting) return;
@@ -15,30 +14,9 @@ export const Navbar: React.FC = () => {
     window.setTimeout(() => setJustReset(false), 1600);
   };
 
-  const navItems = [
-    {
-      to: "/dispatcher",
-      label: "Dispatcher",
-      icon: LayoutDashboard,
-      active: location.pathname === "/" || location.pathname.startsWith("/dispatcher"),
-    },
-    {
-      to: "/driver",
-      label: "Driver",
-      icon: Navigation,
-      active: location.pathname.startsWith("/driver"),
-    },
-    {
-      to: `/rider?station=${encodeURIComponent(activeStationId)}`,
-      label: "Rider",
-      icon: Users,
-      active: location.pathname.startsWith("/rider"),
-    },
-  ];
-
   return (
     <header className="sticky top-0 z-30 h-14 bg-white border-b border-[#E0E3E7]">
-      <div className="h-full max-w-[1600px] mx-auto px-3 sm:px-5 flex items-center justify-between sm:grid sm:grid-cols-3 gap-2">
+      <div className="h-full max-w-[1600px] mx-auto px-3 sm:px-5 flex items-center justify-between gap-2">
         {/* Clickable Wordmark -> /dispatcher */}
         <div className="flex items-center justify-start min-w-0">
           <Link
@@ -67,32 +45,8 @@ export const Navbar: React.FC = () => {
           </Link>
         </div>
 
-        {/* Centered Segmented Pill Role Switcher */}
-        <nav
-          aria-label="Role view switcher"
-          className="justify-self-center flex items-center bg-[#F1F3F4] p-1 rounded-full border border-[#E0E3E7]"
-        >
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            return (
-              <NavLink
-                key={item.label}
-                to={item.to}
-                className={`flex items-center gap-1.5 px-2.5 sm:px-3.5 py-1 rounded-full text-[13px] font-medium transition-colors duration-200 ${
-                  item.active
-                    ? "bg-white text-[#1A73E8] shadow-xs"
-                    : "text-[#5F6368] hover:text-[#202124]"
-                }`}
-              >
-                <Icon className="w-3.5 h-3.5 shrink-0" />
-                <span>{item.label}</span>
-              </NavLink>
-            );
-          })}
-        </nav>
-
         {/* Right-aligned Live Sync pill (triggers POST /api/reset) */}
-        <div className="flex items-center justify-end sm:justify-self-end">
+        <div className="flex items-center justify-end">
           <button
             type="button"
             onClick={handleReset}
@@ -106,9 +60,7 @@ export const Navbar: React.FC = () => {
                 backendOnline ? "bg-[#1E8E3E] animate-pulse" : "bg-[#E37400]"
               }`}
             />
-            <span className="hidden xs:inline sm:inline">
-              {justReset ? "Synced" : "Live Sync"}
-            </span>
+            <span>{justReset ? "Synced" : "Live Sync"}</span>
             <RotateCcw
               className={`w-3 h-3 text-[#5F6368] ${isResetting ? "animate-spin" : ""}`}
             />

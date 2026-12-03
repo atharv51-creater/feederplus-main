@@ -1,6 +1,7 @@
 import React from "react";
 import { BrowserRouter, Navigate, Route, Routes } from "react-router-dom";
 import { Navbar } from "./components/Navbar";
+import { RoleDock } from "./components/RoleDock";
 import { TransitProvider } from "./context/TransitContext";
 import { DispatcherView } from "./pages/DispatcherView";
 import { DriverView } from "./pages/DriverView";
@@ -21,6 +22,7 @@ export const App: React.FC = () => {
               <Route path="*" element={<Navigate to="/dispatcher" replace />} />
             </Routes>
           </div>
+          <RoleDock />
         </div>
       </TransitProvider>
     </BrowserRouter>

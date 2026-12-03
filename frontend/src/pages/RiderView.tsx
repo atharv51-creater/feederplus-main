@@ -71,7 +71,7 @@ export const RiderView: React.FC = () => {
   };
 
   return (
-    <main className="min-h-[calc(100vh-56px)] bg-[#F8F9FA] py-8 px-4 flex justify-center">
+    <main className="min-h-[calc(100vh-56px)] bg-[#F8F9FA] pt-8 pb-24 px-4 flex justify-center">
       <div className="w-full max-w-md mx-auto space-y-5">
         {/* Simple Station Header */}
         <section className="bg-white rounded-2xl border border-[#E0E3E7] shadow-sm overflow-hidden">
