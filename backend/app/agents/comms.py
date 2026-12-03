@@ -41,7 +41,13 @@ def generate_driver_alerts(
             "Example English format: 'Balewadi Exit · High demand in 8 min · Shared rides to Baner'"
         )
         candidate_models = []
-        for m in (settings.reasoning_model, settings.vision_model, "gemini-3.5-flash-lite"):
+        for m in (
+            settings.reasoning_model,
+            settings.vision_model,
+            "gemini-3.5-flash-lite",
+            "gemini-3.1-flash-lite",
+            "gemini-4-hydrogen",
+        ):
             if m and m not in candidate_models:
                 candidate_models.append(m)
 

@@ -67,6 +67,7 @@ export const DriverView: React.FC = () => {
   const timerRef = useRef<number | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const objectUrlRef = useRef<string | null>(null);
+  const playTokenRef = useRef(0);
 
   const station = useMemo(() => {
     return stations.find((s) => s.id === activeDriverStationId) ?? stations[0];
@@ -98,6 +99,7 @@ export const DriverView: React.FC = () => {
     activeDriverDispatch?.station_id === station.id;
 
   const stopCurrentAudio = () => {
+    playTokenRef.current += 1;
     if (timerRef.current) {
       globalThis.clearTimeout(timerRef.current);
       timerRef.current = null;
@@ -164,8 +166,12 @@ export const DriverView: React.FC = () => {
       return;
     }
 
+    const token = ++playTokenRef.current;
     setIsLoadingAudio(true);
     const blob = await fetchTtsAudioApi(alertText, lang);
+    if (playTokenRef.current !== token) {
+      return;
+    }
     setIsLoadingAudio(false);
 
     if (blob) {

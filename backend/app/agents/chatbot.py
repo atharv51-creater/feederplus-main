@@ -166,7 +166,13 @@ def answer_dispatcher_query(
     )
 
     candidate_models = []
-    for m in (settings.reasoning_model, settings.vision_model, "gemini-3.5-flash-lite"):
+    for m in (
+        settings.reasoning_model,
+        settings.vision_model,
+        "gemini-3.5-flash-lite",
+        "gemini-3.1-flash-lite",
+        "gemini-4-hydrogen",
+    ):
         if m and m not in candidate_models:
             candidate_models.append(m)
 

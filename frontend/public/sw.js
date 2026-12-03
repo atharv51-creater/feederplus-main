@@ -1,4 +1,4 @@
-const CACHE_NAME = "feederpulse-assets-v2";
+const CACHE_NAME = "feederpulse-assets-v3";
 const ASSETS = ["/icon.svg", "/manifest.webmanifest"];
 
 self.addEventListener("install", (event) => {
@@ -27,16 +27,15 @@ self.addEventListener("fetch", (event) => {
 
   if (url.pathname.startsWith("/assets/") || ASSETS.includes(url.pathname)) {
     event.respondWith(
-      caches.match(event.request).then((cached) => {
-        if (cached) return cached;
-        return fetch(event.request).then((res) => {
+      fetch(event.request)
+        .then((res) => {
           if (res.ok) {
             const copy = res.clone();
             caches.open(CACHE_NAME).then((cache) => cache.put(event.request, copy)).catch(() => undefined);
           }
           return res;
-        });
-      })
+        })
+        .catch(() => caches.match(event.request).then((cached) => cached || Response.error()))
     );
   }
 });

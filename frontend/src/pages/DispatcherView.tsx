@@ -43,6 +43,12 @@ export const DispatcherView: React.FC = () => {
   const [qrOpen, setQrOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
+  React.useEffect(() => {
+    if (activeLineFilter !== "all" && activeStation.line_id !== activeLineFilter) {
+      selectLineFilter(activeStation.line_id);
+    }
+  }, [activeStation.line_id, activeLineFilter, selectLineFilter]);
+
   const visibleRecommendations = useMemo(() => {
     return recommendations
       .filter((r) => r.status !== "dismissed")

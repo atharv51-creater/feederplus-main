@@ -84,11 +84,18 @@ export const TransitProvider: React.FC<{ children: React.ReactNode }> = ({ child
   const [lastSyncAt, setLastSyncAt] = useState<string>(() => new Date().toISOString());
 
   const applySnapshot = useCallback((snap: TransitSnapshot) => {
+    if (!snap || !Array.isArray(snap.stations) || snap.stations.length === 0) return;
     setStations(snap.stations);
-    setRecommendations(snap.recommendations);
-    setActiveDriverStationId(snap.active_driver_station_id);
-    setActiveDriverDispatch(snap.active_driver_dispatch);
-    setLastSyncAt(snap.last_sync_at);
+    if (Array.isArray(snap.recommendations)) {
+      setRecommendations(snap.recommendations);
+    }
+    if (snap.active_driver_station_id) {
+      setActiveDriverStationId(snap.active_driver_station_id);
+    }
+    setActiveDriverDispatch(snap.active_driver_dispatch ?? null);
+    if (snap.last_sync_at) {
+      setLastSyncAt(snap.last_sync_at);
+    }
   }, []);
 
   useEffect(() => {
@@ -110,7 +117,7 @@ export const TransitProvider: React.FC<{ children: React.ReactNode }> = ({ child
   }, [applySnapshot]);
 
   const activeStation = useMemo(() => {
-    return stations.find((s) => s.id === activeStationId) ?? stations[0];
+    return stations.find((s) => s.id === activeStationId) ?? stations[0] ?? SEEDED_STATIONS[0];
   }, [stations, activeStationId]);
 
   const selectLineFilter = useCallback(
@@ -147,26 +154,26 @@ export const TransitProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setActiveLineFilter(result.recommendation.line_id);
         setActiveDriverStationId(stationId);
 
-        const nextStations = stations.map((s) =>
-          s.id === stationId
-            ? {
-                ...s,
-                surge_level: result.forecast.surge_level,
-                baseline_exits: result.forecast.predicted_exiting_passengers,
-              }
-            : s
+        const now = new Date().toISOString();
+        setStations((prev) =>
+          prev.map((s) =>
+            s.id === stationId
+              ? {
+                  ...s,
+                  surge_level: result.forecast.surge_level,
+                  baseline_exits: result.forecast.predicted_exiting_passengers,
+                }
+              : s
+          )
         );
-        const nextRecs = [
+        setRecommendations((prev) => [
           result.recommendation,
-          ...recommendations.filter(
+          ...prev.filter(
             (r) =>
               r.id !== result.recommendation.id &&
               !(r.station_id === stationId && r.status === "pending")
           ),
-        ];
-        const now = new Date().toISOString();
-        setStations(nextStations);
-        setRecommendations(nextRecs);
+        ]);
         setLastSyncAt(now);
 
         return result;
@@ -174,7 +181,7 @@ export const TransitProvider: React.FC<{ children: React.ReactNode }> = ({ child
         setIsAnalyzing(false);
       }
     },
-    [stations, recommendations]
+    [stations]
   );
 
   const handleDispatchDecision = useCallback(
@@ -183,32 +190,32 @@ export const TransitProvider: React.FC<{ children: React.ReactNode }> = ({ child
       const targetStation = stations.find((s) => s.id === stationId);
       const now = new Date().toISOString();
 
-      const nextRecs = recommendations.map((r) =>
-        r.id === recommendationId
-          ? { ...r, status: decision === "accept" ? ("accepted" as const) : ("dismissed" as const) }
-          : r
+      setRecommendations((prev) =>
+        prev.map((r) =>
+          r.id === recommendationId
+            ? { ...r, status: decision === "accept" ? ("accepted" as const) : ("dismissed" as const) }
+            : r
+        )
       );
 
-      let nextStations = stations;
-      let nextDriverDispatch = activeDriverDispatch;
-      let nextDriverStationId = activeDriverStationId;
-
       if (decision === "accept") {
-        nextStations = stations.map((s) =>
-          s.id === stationId
-            ? {
-                ...s,
-                surge_level: "optimal",
-                feeder_bus: {
-                  ...s.feeder_bus,
-                  held_for_train: true,
-                  hold_minutes: targetRec?.hold_minutes ?? 3,
-                },
-              }
-            : s
+        setStations((prev) =>
+          prev.map((s) =>
+            s.id === stationId
+              ? {
+                  ...s,
+                  surge_level: "optimal",
+                  feeder_bus: {
+                    ...s.feeder_bus,
+                    held_for_train: true,
+                    hold_minutes: targetRec?.hold_minutes ?? 3,
+                  },
+                }
+              : s
+          )
         );
-        nextDriverStationId = stationId;
-        nextDriverDispatch = {
+        setActiveDriverStationId(stationId);
+        setActiveDriverDispatch({
           station_id: stationId,
           station_name: targetStation?.name ?? stationId,
           corridor: targetStation?.auto_pool.corridor ?? "Baner",
@@ -216,13 +223,9 @@ export const TransitProvider: React.FC<{ children: React.ReactNode }> = ({ child
           driver_accepted: false,
           accepted_drivers: targetStation?.auto_pool.incoming_drivers ?? 1,
           recommendation_id: recommendationId,
-        };
+        });
       }
 
-      setRecommendations(nextRecs);
-      setStations(nextStations);
-      setActiveDriverStationId(nextDriverStationId);
-      setActiveDriverDispatch(nextDriverDispatch);
       setLastSyncAt(now);
 
       const res = await sendDispatchActionApi(stationId, recommendationId, decision);
@@ -231,7 +234,7 @@ export const TransitProvider: React.FC<{ children: React.ReactNode }> = ({ child
         applySnapshot(res.state);
       }
     },
-    [recommendations, stations, activeDriverDispatch, activeDriverStationId, applySnapshot]
+    [recommendations, stations, applySnapshot]
   );
 
   const acceptDriverPickup = useCallback(
