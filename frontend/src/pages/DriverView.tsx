@@ -9,15 +9,18 @@ import type { DriverLang } from "../types/transit";
 const MATERIAL_EASE: [number, number, number, number] = [0.2, 0, 0, 1];
 
 const LANG_OPTIONS: { id: DriverLang; label: string; bcp47: string }[] = [
+  { id: "en", label: "English", bcp47: "en-IN" },
   { id: "mr", label: "मराठी", bcp47: "mr-IN" },
   { id: "hi", label: "हिंदी", bcp47: "hi-IN" },
-  { id: "en", label: "English", bcp47: "en-IN" },
 ];
 
 const UI_COPY: Record<
   DriverLang,
   {
+    exitTitle: (station: string) => string;
+    etaText: (minutes: number) => string;
     voiceBtn: string;
+    loadingBtn: string;
     speakingBtn: string;
     ctaBtn: string;
     confirmedTitle: string;
@@ -25,29 +28,38 @@ const UI_COPY: Record<
     completeBtn: string;
   }
 > = {
-  mr: {
-    voiceBtn: "आवाज अलर्ट ऐका",
-    speakingBtn: "थांबवा (अलर्ट सुरू आहे)",
-    ctaBtn: "मी निघालो आहे",
-    confirmedTitle: "En Route · Pickup Active",
-    confirmedSub: (station, eta) => `${station} गेटकडे रवाना · ${eta} मिनिटे ETA`,
-    completeBtn: "Complete Trip",
-  },
-  hi: {
-    voiceBtn: "वॉइस अलर्ट सुनें",
-    speakingBtn: "रोकें (अलर्ट चल रहा है)",
-    ctaBtn: "मैं आ रहा हूँ",
-    confirmedTitle: "En Route · Pickup Active",
-    confirmedSub: (station, eta) => `${station} गेट की ओर रवाना · ${eta} मिनट ETA`,
-    completeBtn: "Complete Trip",
-  },
   en: {
+    exitTitle: (station) => `${station} Exit`,
+    etaText: (minutes) => `${minutes} min`,
     voiceBtn: "Play Voice Alert",
+    loadingBtn: "Loading Audio...",
     speakingBtn: "Stop Voice Alert",
     ctaBtn: "On My Way",
     confirmedTitle: "En Route · Pickup Active",
     confirmedSub: (station, eta) => `Heading to ${station} Exit · ${eta} min ETA`,
     completeBtn: "Complete Trip",
+  },
+  mr: {
+    exitTitle: (station) => `${station} गेट`,
+    etaText: (minutes) => `${minutes} मिनिटे`,
+    voiceBtn: "आवाज अलर्ट ऐका",
+    loadingBtn: "ऑडिओ लोड होत आहे...",
+    speakingBtn: "थांबवा (अलर्ट सुरू आहे)",
+    ctaBtn: "मी निघालो आहे",
+    confirmedTitle: "प्रवास सुरू · पिकअप सक्रिय",
+    confirmedSub: (station, eta) => `${station} गेटकडे रवाना · ${eta} मिनिटे ETA`,
+    completeBtn: "ट्रिप पूर्ण करा",
+  },
+  hi: {
+    exitTitle: (station) => `${station} एग्ज़िट`,
+    etaText: (minutes) => `${minutes} मिनट`,
+    voiceBtn: "वॉइस अलर्ट सुनें",
+    loadingBtn: "ऑडियो लोड हो रहा है...",
+    speakingBtn: "रोकें (अलर्ट चल रहा है)",
+    ctaBtn: "मैं आ रहा हूँ",
+    confirmedTitle: "रास्ते में · पिकअप सक्रिय",
+    confirmedSub: (station, eta) => `${station} एग्ज़िट की ओर रवाना · ${eta} मिनट ETA`,
+    completeBtn: "ट्रिप पूरी करें",
   },
 };
 
@@ -61,7 +73,7 @@ export const DriverView: React.FC = () => {
     completeDriverTrip,
   } = useTransit();
 
-  const [lang, setLang] = useState<DriverLang>("mr");
+  const [lang, setLang] = useState<DriverLang>("en");
   const [isSpeaking, setIsSpeaking] = useState(false);
   const [isLoadingAudio, setIsLoadingAudio] = useState(false);
   const timerRef = useRef<number | null>(null);
@@ -241,10 +253,10 @@ export const DriverView: React.FC = () => {
             {/* Simple Header: Station Name + ETA */}
             <div className="flex items-baseline justify-between gap-3">
               <h1 className="font-display text-[20px] font-semibold tracking-tight text-[#202124]">
-                {station.short_name} Exit
+                {copy.exitTitle(station.short_name)}
               </h1>
               <span className="text-[16px] font-semibold text-[#D93025] tabular-nums shrink-0">
-                {etaMinutes} min
+                {copy.etaText(etaMinutes)}
               </span>
             </div>
 
@@ -276,7 +288,7 @@ export const DriverView: React.FC = () => {
                   <Volume2 className="w-5 h-5 text-[#1A73E8]" />
                   <span>
                     {isLoadingAudio
-                      ? "Loading Audio..."
+                      ? copy.loadingBtn
                       : isSpeaking
                       ? copy.speakingBtn
                       : copy.voiceBtn}

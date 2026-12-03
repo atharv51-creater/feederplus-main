@@ -33,7 +33,7 @@ def generate_driver_alerts(
     if client is not None:
         prompt = (
             "Write a short, high-clarity 1-line voice dispatch alert for a Pune shared-auto driver in 3 languages "
-            "(English, Hindi in Devanagari, Marathi in Devanagari). Keep each under 15 words.\n"
+            "(English in 'en', pure Hindi in Devanagari in 'hi', pure Marathi in Devanagari in 'mr'). Keep each under 15 words and write all words naturally in each target script.\n"
             f"Station Exit: {station_short_name}\n"
             f"Arrival Surge In: {eta_min} min\n"
             f"Top Destination: {top_corridor}\n"
