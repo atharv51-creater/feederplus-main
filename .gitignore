@@ -1,0 +1,26 @@
+# Environment & secrets
+.env
+backend/.env
+.env.*
+!.env.example
+!backend/.env.example
+
+# Python virtualenvs & caches
+.venv/
+backend/.venv/
+__pycache__/
+**/__pycache__/
+*.py[cod]
+*$py.class
+
+# Node & build artifacts
+node_modules/
+frontend/node_modules/
+frontend/dist/
+dist/
+*.tsbuildinfo
+
+# OS / Editor / Archives
+.DS_Store
+Thumbs.db
+*.zip
