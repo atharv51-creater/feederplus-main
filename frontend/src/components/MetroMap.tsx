@@ -1,5 +1,6 @@
 import * as React from "react";
 import { METRO_LINES } from "../data/puneMetroData";
+import { PulseChatWidget } from "./PulseChatWidget";
 import type { LineId, SeverityLevel, StationState } from "../types/transit";
 
 interface MetroMapProps {
@@ -1330,18 +1331,13 @@ export const MetroMap: React.FC<MetroMapProps> = ({
         </div>
       </div>
 
-      {/* Bottom-Left Status Legend */}
-      <div className="absolute bottom-4 left-4 z-20 bg-white border border-[#E0E3E7] rounded-lg px-3.5 py-2 shadow-sm flex items-center gap-4">
-        {(["high", "moderate", "optimal"] as SeverityLevel[]).map((lvl) => (
-          <div key={lvl} className="flex items-center gap-1.5 text-[12px] font-medium text-[#5F6368]">
-            <span
-              className="w-2.5 h-2.5 rounded-full"
-              style={{ backgroundColor: SEVERITY_META[lvl].color }}
-            />
-            <span>{SEVERITY_META[lvl].label}</span>
-          </div>
-        ))}
-      </div>
+      {/* Bottom-Left Interactive Pulse AI Chatbot */}
+      <PulseChatWidget
+        stations={stations}
+        activeStationId={activeStationId}
+        lineFilter={lineFilter}
+        onSelectStation={onSelectStation}
+      />
     </div>
   );
 };

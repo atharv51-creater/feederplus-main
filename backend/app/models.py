@@ -100,3 +100,22 @@ class AnalyzeFrameResponse(BaseModel):
     is_fallback: bool = False
     used_fallback: bool = False
     model_used: str = "gemini-3.5-flash-lite"
+
+
+class ChatMessage(BaseModel):
+    role: Literal["user", "assistant"]
+    content: str = Field(..., min_length=1, max_length=1000)
+
+
+class ChatRequest(BaseModel):
+    message: str = Field(..., min_length=1, max_length=600)
+    station_id: Optional[str] = None
+    line_filter: Optional[str] = None
+    history: List[ChatMessage] = Field(default_factory=list)
+
+
+class ChatResponse(BaseModel):
+    reply: str
+    suggested_station_id: Optional[str] = None
+    is_fallback: bool = False
+    model_used: str = "gemini-3.5-flash-lite"

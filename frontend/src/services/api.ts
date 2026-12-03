@@ -303,6 +303,81 @@ export async function sendDriverCompleteApi(
   }
 }
 
+export interface ChatMessageItem {
+  role: "user" | "assistant";
+  content: string;
+  suggestedStationId?: string | null;
+}
+
+export interface ChatApiResponse {
+  reply: string;
+  suggested_station_id?: string | null;
+  is_fallback: boolean;
+  model_used: string;
+}
+
+function buildLocalChatFallback(
+  message: string,
+  stations: StationState[],
+  activeStationId: string
+): ChatApiResponse {
+  const q = message.toLowerCase();
+  const active = stations.find((s) => s.id === activeStationId) ?? stations[0];
+  const high = [...stations]
+    .filter((s) => s.surge_level === "high")
+    .sort((a, b) => b.baseline_exits - a.baseline_exits);
+
+  if (q.includes("worst") || q.includes("surge") || q.includes("high") || q.includes("crowd")) {
+    const top = high[0] ?? active;
+    return {
+      reply: `Highest surge: ${top.short_name} (${top.baseline_exits} exits in ${top.next_train_eta_min} min). Feeder ${top.feeder_bus.route} serves ${top.auto_pool.corridor}.`,
+      suggested_station_id: top.id,
+      is_fallback: true,
+      model_used: "local-demo-cache",
+    };
+  }
+
+  return {
+    reply: `${active.short_name} (${active.line_name}): ${active.baseline_exits} est. exits, next train in ${active.next_train_eta_min} min. Feeder ${active.feeder_bus.route}; auto pool ₹${active.auto_pool.fare_inr} toward ${active.auto_pool.corridor}.`,
+    suggested_station_id: active.id,
+    is_fallback: true,
+    model_used: "local-demo-cache",
+  };
+}
+
+export async function sendChatQueryApi(params: {
+  message: string;
+  stationId: string;
+  lineFilter: string;
+  history: { role: "user" | "assistant"; content: string }[];
+  stations: StationState[];
+}): Promise<{ response: ChatApiResponse; backendOnline: boolean }> {
+  try {
+    const res = await fetchWithTimeout(
+      `${API_BASE}/api/chat`,
+      {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          message: params.message,
+          station_id: params.stationId,
+          line_filter: params.lineFilter,
+          history: params.history,
+        }),
+      },
+      18000
+    );
+    if (!res.ok) throw new Error(`HTTP ${res.status}`);
+    const data = (await res.json()) as ChatApiResponse;
+    return { response: data, backendOnline: true };
+  } catch {
+    return {
+      response: buildLocalChatFallback(params.message, params.stations, params.stationId),
+      backendOnline: false,
+    };
+  }
+}
+
 export async function resetDemoStateApi(): Promise<{
   state?: TransitSnapshot;
   backendOnline: boolean;

@@ -14,6 +14,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse
 from fastapi.staticfiles import StaticFiles
 
+from app.agents.chatbot import answer_dispatcher_query
 from app.agents.comms import generate_driver_alerts, synthesize_driver_tts
 from app.agents.forecast import build_surge_forecast
 from app.agents.perception import analyze_platform_frame
@@ -21,6 +22,8 @@ from app.config import get_app_settings, get_gemini_settings
 from app.data.pune_metro import STATIONS
 from app.models import (
     AnalyzeFrameResponse,
+    ChatRequest,
+    ChatResponse,
     DispatchActionRequest,
     DispatchRecommendation,
     DriverAcceptRequest,
@@ -446,6 +449,17 @@ def text_to_speech(payload: TtsRequest) -> Response:
         )
     audio_bytes, mime_type = audio_result
     return Response(content=audio_bytes, media_type=mime_type)
+
+
+@app.post("/api/chat", response_model=ChatResponse)
+def dispatcher_chat(payload: ChatRequest) -> ChatResponse:
+    return answer_dispatcher_query(
+        message=payload.message,
+        snapshot=state.snapshot(),
+        station_id=payload.station_id,
+        line_filter=payload.line_filter,
+        history=payload.history,
+    )
 
 
 @app.post("/api/reset")
