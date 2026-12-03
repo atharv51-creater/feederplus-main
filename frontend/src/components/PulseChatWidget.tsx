@@ -1,13 +1,6 @@
 import React, { useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "framer-motion";
-import {
-  TrainFront,
-  Send,
-  X,
-  MapPin,
-  Loader2,
-  Sparkles,
-} from "lucide-react";
+import { TrainFront, ArrowUp, X, MapPin, Loader2 } from "lucide-react";
 import { sendChatQueryApi, type ChatMessageItem } from "../services/api";
 import type { LineId, StationState } from "../types/transit";
 
@@ -18,11 +11,7 @@ interface PulseChatWidgetProps {
   onSelectStation: (stationId: string, lineId?: LineId) => void;
 }
 
-const QUICK_PROMPTS = [
-  "Where is the worst surge?",
-  "Active station status?",
-  "Which bus to hold?",
-];
+const QUICK_PROMPTS = ["Worst surge?", "Hold which bus?"];
 
 export const PulseChatWidget: React.FC<PulseChatWidgetProps> = ({
   stations,
@@ -45,7 +34,7 @@ export const PulseChatWidget: React.FC<PulseChatWidgetProps> = ({
 
   useEffect(() => {
     if (isOpen) {
-      const id = window.setTimeout(() => inputRef.current?.focus(), 120);
+      const id = window.setTimeout(() => inputRef.current?.focus(), 140);
       return () => window.clearTimeout(id);
     }
   }, [isOpen]);
@@ -98,37 +87,36 @@ export const PulseChatWidget: React.FC<PulseChatWidgetProps> = ({
       className="absolute bottom-5 left-5 z-30 select-text"
       onClick={(e) => e.stopPropagation()}
     >
-      <AnimatePresence>
-        {isOpen && (
+      <AnimatePresence mode="wait">
+        {isOpen ? (
           <motion.div
-            initial={{ opacity: 0, y: 12, scale: 0.96 }}
+            key="chat-panel"
+            initial={{ opacity: 0, y: 10, scale: 0.96 }}
             animate={{ opacity: 1, y: 0, scale: 1 }}
-            exit={{ opacity: 0, y: 12, scale: 0.96 }}
-            transition={{ duration: 0.2, ease: [0.2, 0, 0, 1] }}
-            className="mb-3 w-[308px] sm:w-[336px] bg-white border border-[#E0E3E7] rounded-2xl shadow-xl overflow-hidden flex flex-col"
+            exit={{ opacity: 0, y: 10, scale: 0.96 }}
+            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+            className="w-[304px] sm:w-[328px] bg-white border border-[#E0E3E7] rounded-2xl shadow-lg overflow-hidden flex flex-col"
           >
-            {/* Header */}
-            <div className="px-3.5 py-2.5 bg-[#F8F9FA] border-b border-[#E0E3E7] flex items-center justify-between gap-2">
+            <div className="h-[3px] w-full bg-[#1A73E8]" />
+
+            {/* Clean Single Header */}
+            <div className="px-4 py-3 border-b border-[#E0E3E7] flex items-center justify-between gap-2">
               <div className="flex items-center gap-2 min-w-0">
-                <div className="w-7 h-7 rounded-full bg-[#1A73E8] flex items-center justify-center shrink-0">
-                  <TrainFront className="w-4 h-4 text-white" />
-                </div>
-                <div className="min-w-0">
-                  <p className="font-display text-[13px] font-semibold text-[#202124] leading-tight truncate">
-                    Pulse AI Assistant
-                  </p>
-                  <p className="text-[10px] text-[#1E8E3E] font-medium leading-tight inline-flex items-center gap-1">
-                    <Sparkles className="w-2.5 h-2.5" />
-                    <span>Gemini · Live Metro Context</span>
-                  </p>
-                </div>
+                <TrainFront className="w-4 h-4 text-[#1A73E8] shrink-0" />
+                <span className="font-display text-[14px] font-semibold text-[#202124] truncate">
+                  Pulse AI
+                </span>
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-[#E6F4EA] text-[#137333] text-[10px] font-medium shrink-0">
+                  <span className="w-1.5 h-1.5 rounded-full bg-[#1E8E3E]" />
+                  Live
+                </span>
               </div>
 
               <button
                 type="button"
                 onClick={() => setIsOpen(false)}
-                aria-label="Close chatbot"
-                className="p-1.5 rounded-full text-[#5F6368] hover:bg-[#E8EAED] hover:text-[#202124] transition-colors cursor-pointer"
+                aria-label="Close Pulse AI"
+                className="p-1 rounded-lg text-[#5F6368] hover:bg-[#F1F3F4] hover:text-[#202124] transition-colors cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
@@ -137,20 +125,20 @@ export const PulseChatWidget: React.FC<PulseChatWidgetProps> = ({
             {/* Messages Thread */}
             <div
               ref={scrollRef}
-              className="p-3 space-y-2.5 max-h-[230px] min-h-[140px] overflow-y-auto rail-scroll bg-white"
+              className="p-3.5 space-y-2.5 max-h-[220px] min-h-[120px] overflow-y-auto rail-scroll bg-white"
             >
               {messages.length === 0 ? (
-                <div className="space-y-2.5">
-                  <p className="text-[12px] text-[#5F6368] leading-relaxed">
-                    Ask about live Pune Metro surges, feeder bus holds, or shared-auto availability.
+                <div className="space-y-3 py-1">
+                  <p className="text-[12px] text-[#5F6368]">
+                    Ask about live station surges, feeder holds, or auto pools.
                   </p>
-                  <div className="flex flex-wrap gap-1.5">
+                  <div className="flex flex-wrap gap-2">
                     {QUICK_PROMPTS.map((qp) => (
                       <button
                         key={qp}
                         type="button"
                         onClick={() => void sendMessage(qp)}
-                        className="px-2.5 py-1 rounded-full bg-[#F1F3F4] hover:bg-[#E8F0FE] hover:text-[#1A73E8] text-[11px] font-medium text-[#202124] transition-colors cursor-pointer"
+                        className="px-3 py-1 rounded-full bg-[#F8F9FA] border border-[#E0E3E7] hover:border-[#1A73E8] hover:text-[#1A73E8] text-[11px] font-medium text-[#202124] transition-colors cursor-pointer"
                       >
                         {qp}
                       </button>
@@ -170,10 +158,10 @@ export const PulseChatWidget: React.FC<PulseChatWidgetProps> = ({
                       className={`flex flex-col ${isUser ? "items-end" : "items-start"}`}
                     >
                       <div
-                        className={`max-w-[90%] rounded-xl px-3 py-2 text-[12px] leading-snug ${
+                        className={`max-w-[88%] rounded-xl px-3 py-2 text-[12px] leading-relaxed ${
                           isUser
                             ? "bg-[#1A73E8] text-white"
-                            : "bg-[#F1F3F4] text-[#202124]"
+                            : "bg-[#F8F9FA] border border-[#E0E3E7] text-[#202124]"
                         }`}
                       >
                         {msg.content}
@@ -183,7 +171,7 @@ export const PulseChatWidget: React.FC<PulseChatWidgetProps> = ({
                         <button
                           type="button"
                           onClick={() => handleJumpStation(suggestedStation.id)}
-                          className="mt-1 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E8F0FE] text-[#1A73E8] hover:bg-[#D2E3FC] text-[11px] font-medium transition-colors cursor-pointer"
+                          className="mt-1.5 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#E8F0FE] text-[#1A73E8] hover:bg-[#D2E3FC] text-[11px] font-medium transition-colors cursor-pointer"
                         >
                           <MapPin className="w-3 h-3" />
                           <span>Focus {suggestedStation.short_name}</span>
@@ -197,71 +185,65 @@ export const PulseChatWidget: React.FC<PulseChatWidgetProps> = ({
               {isSending && (
                 <div className="flex items-center gap-1.5 text-[11px] text-[#5F6368]">
                   <Loader2 className="w-3.5 h-3.5 animate-spin text-[#1A73E8]" />
-                  <span>Thinking...</span>
+                  <span>Analyzing live state...</span>
                 </div>
               )}
             </div>
 
-            {/* Input Form inside Expanded Card */}
+            {/* Clean Seamless Composer */}
             <form
               onSubmit={handleSubmit}
-              className="p-2.5 bg-[#F8F9FA] border-t border-[#E0E3E7] flex items-center gap-2"
+              className="px-3 py-2.5 border-t border-[#E0E3E7] bg-[#F8F9FA] flex items-center gap-2"
             >
               <input
                 ref={inputRef}
                 type="text"
                 value={input}
                 onChange={(e) => setInput(e.target.value)}
-                placeholder="Ask about surges, buses, autos..."
-                className="flex-1 min-w-0 h-8 px-3 rounded-full bg-white border border-[#E0E3E7] text-[12px] text-[#202124] placeholder:text-[#5F6368] focus:outline-none focus:border-[#1A73E8]"
+                placeholder="Ask Pulse AI..."
+                className="flex-1 min-w-0 bg-transparent px-1 text-[13px] text-[#202124] placeholder:text-[#5F6368] focus:outline-none"
               />
               <button
                 type="submit"
                 disabled={isSending || !input.trim()}
                 aria-label="Send message"
-                className="w-8 h-8 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] disabled:bg-[#E8EAED] disabled:text-[#9AA0A6] text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
+                className="w-7 h-7 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] disabled:bg-[#DADCE0] text-white flex items-center justify-center shrink-0 transition-colors cursor-pointer"
               >
-                <Send className="w-3.5 h-3.5" />
+                <ArrowUp className="w-4 h-4" />
               </button>
             </form>
           </motion.div>
-        )}
-      </AnimatePresence>
-
-      {/* Highlighted Circular Metro Train Chatbot Launcher */}
-      <div className="relative inline-flex items-center justify-center">
-        {!isOpen && (
-          <span
-            aria-hidden="true"
-            className="absolute inset-0 rounded-full bg-[#1A73E8]/35 animate-ping"
-          />
-        )}
-        <motion.button
-          type="button"
-          whileHover={{ scale: 1.06 }}
-          whileTap={{ scale: 0.94 }}
-          onClick={() => setIsOpen((v) => !v)}
-          aria-label={isOpen ? "Close Metro AI Assistant" : "Open Metro AI Assistant"}
-          title="Pulse AI · Metro Dispatch Assistant"
-          className={`relative w-12 h-12 rounded-full flex items-center justify-center shadow-lg ring-4 transition-colors cursor-pointer ${
-            isOpen
-              ? "bg-[#202124] text-white ring-[#202124]/15"
-              : "bg-[#1A73E8] hover:bg-[#1557B0] text-white ring-[#1A73E8]/25"
-          }`}
-        >
-          {isOpen ? (
-            <X className="w-5 h-5" />
-          ) : (
-            <TrainFront className="w-5 h-5" />
-          )}
-          {!isOpen && (
+        ) : (
+          <motion.div
+            key="chat-launcher"
+            initial={{ opacity: 0, scale: 0.9 }}
+            animate={{ opacity: 1, scale: 1 }}
+            exit={{ opacity: 0, scale: 0.9 }}
+            transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
+            className="relative inline-flex items-center justify-center"
+          >
             <span
               aria-hidden="true"
-              className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#1E8E3E] border-2 border-white"
+              className="absolute inset-0 rounded-full bg-[#1A73E8]/35 animate-ping"
             />
-          )}
-        </motion.button>
-      </div>
+            <motion.button
+              type="button"
+              whileHover={{ scale: 1.06 }}
+              whileTap={{ scale: 0.94 }}
+              onClick={() => setIsOpen(true)}
+              aria-label="Open Pulse AI Metro Assistant"
+              title="Pulse AI · Metro Dispatch Assistant"
+              className="relative w-12 h-12 rounded-full bg-[#1A73E8] hover:bg-[#1557B0] text-white flex items-center justify-center shadow-lg ring-4 ring-[#1A73E8]/25 transition-colors cursor-pointer"
+            >
+              <TrainFront className="w-5 h-5" />
+              <span
+                aria-hidden="true"
+                className="absolute -top-0.5 -right-0.5 w-3.5 h-3.5 rounded-full bg-[#1E8E3E] border-2 border-white"
+              />
+            </motion.button>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 };
