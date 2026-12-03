@@ -963,7 +963,7 @@ export const MetroMap: React.FC<MetroMapProps> = ({
         <button
           type="button"
           onClick={() => onSelectLine("all")}
-          className={`px-3 py-1.5 rounded-full text-[12px] font-medium border transition-colors ${
+          className={`px-3 py-1.5 rounded-full text-[12px] font-medium border transition-all duration-200 cursor-pointer ${
             lineFilter === "all"
               ? "bg-[#202124] text-white border-[#202124] shadow-xs"
               : "bg-white text-[#5F6368] border-[#E0E3E7] hover:text-[#202124]"
@@ -979,7 +979,7 @@ export const MetroMap: React.FC<MetroMapProps> = ({
               key={lid}
               type="button"
               onClick={() => onSelectLine(lid)}
-              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium border transition-colors ${
+              className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-[12px] font-medium border transition-all duration-200 cursor-pointer ${
                 selected
                   ? "bg-white text-[#202124] border-[#1A73E8] shadow-xs"
                   : "bg-white/95 text-[#5F6368] border-[#E0E3E7] hover:text-[#202124]"

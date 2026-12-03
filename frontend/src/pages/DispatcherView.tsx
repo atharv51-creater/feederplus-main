@@ -163,7 +163,7 @@ export const DispatcherView: React.FC = () => {
                 <Camera className="w-4 h-4 shrink-0" />
               )}
               <span className="truncate">
-                {isAnalyzing ? "Analyzing crowd with Gemini..." : "Scan Coach"}
+                {isAnalyzing ? "Analyzing..." : "Scan Coach"}
               </span>
             </button>
 

@@ -32,7 +32,7 @@ export const RoleDock: React.FC = () => {
 
   return (
     <nav aria-label="Role view switcher" className="justify-self-center flex items-center">
-      <Dock align="top" panelHeight={44} magnification={52} distance={110}>
+      <Dock align="top" panelHeight={46} magnification={50} distance={105}>
         {items.map((item) => {
           const Icon = item.icon;
           return (
@@ -41,22 +41,16 @@ export const RoleDock: React.FC = () => {
               onClick={() => navigate(item.to)}
               ariaLabel={item.title}
               ariaCurrent={item.active ? "page" : undefined}
-              className={`aspect-square rounded-full transition-colors ${
+              className={`aspect-square rounded-full transition-colors duration-200 ${
                 item.active
-                  ? "bg-[#1A73E8] text-white shadow-xs ring-2 ring-[#1A73E8]/25"
-                  : "bg-white text-[#5F6368] hover:text-[#202124] border border-[#E0E3E7]/80"
+                  ? "bg-gradient-to-b from-[#1A73E8] to-[#1557B0] text-white shadow-sm shadow-[#1A73E8]/30"
+                  : "bg-[#F8F9FA] text-[#5F6368] hover:bg-[#E8F0FE] hover:text-[#1A73E8]"
               }`}
             >
               <DockLabel placement="bottom">{item.title}</DockLabel>
               <DockIcon>
                 <Icon className="h-full w-full" />
               </DockIcon>
-              {item.active && (
-                <span
-                  aria-hidden="true"
-                  className="absolute -bottom-1 left-1/2 -translate-x-1/2 w-1.5 h-1.5 rounded-full bg-[#1A73E8]"
-                />
-              )}
             </DockItem>
           );
         })}

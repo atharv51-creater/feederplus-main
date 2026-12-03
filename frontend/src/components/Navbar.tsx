@@ -16,7 +16,7 @@ export const Navbar: React.FC = () => {
   };
 
   return (
-    <header className="sticky top-0 z-40 h-14 bg-white border-b border-[#E0E3E7]">
+    <header className="sticky top-0 z-40 h-14 bg-[#F8F9FA]/95 backdrop-blur-md">
       <div className="h-full max-w-[1600px] mx-auto px-3 sm:px-5 flex items-center justify-between sm:grid sm:grid-cols-3 gap-2">
         {/* Clickable Wordmark -> /dispatcher */}
         <div className="flex items-center justify-start min-w-0">

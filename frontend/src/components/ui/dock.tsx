@@ -20,8 +20,8 @@ import React, {
 import { cn } from "../../lib/utils";
 
 const DOCK_HEIGHT = 88;
-const DEFAULT_MAGNIFICATION = 54;
-const DEFAULT_DISTANCE = 115;
+const DEFAULT_MAGNIFICATION = 50;
+const DEFAULT_DISTANCE = 110;
 const DEFAULT_PANEL_HEIGHT = 46;
 
 type DockProps = {
@@ -87,7 +87,7 @@ function useDock() {
 function Dock({
   children,
   className,
-  spring = { mass: 0.1, stiffness: 170, damping: 14 },
+  spring = { mass: 0.1, stiffness: 180, damping: 14 },
   magnification = DEFAULT_MAGNIFICATION,
   distance = DEFAULT_DISTANCE,
   panelHeight = DEFAULT_PANEL_HEIGHT,
@@ -97,7 +97,7 @@ function Dock({
   const isHovered = useMotionValue(0);
 
   const maxHeight = useMemo(() => {
-    return Math.max(DOCK_HEIGHT, magnification + 22);
+    return Math.max(DOCK_HEIGHT, magnification + 20);
   }, [magnification]);
 
   const heightRow = useTransform(isHovered, [0, 1], [panelHeight, maxHeight]);
@@ -111,7 +111,7 @@ function Dock({
       }}
       className={cn(
         "mx-2 flex max-w-full overflow-visible",
-        align === "top" ? "items-start" : "items-end"
+        align === "top" ? "items-center" : "items-end"
       )}
     >
       <motion.div
@@ -124,8 +124,7 @@ function Dock({
           mouseX.set(Infinity);
         }}
         className={cn(
-          "mx-auto flex w-fit gap-3 rounded-full bg-[#F1F3F4]/95 backdrop-blur-md border border-[#E0E3E7] px-2.5 shadow-xs",
-          align === "top" ? "items-center" : "items-end",
+          "mx-auto flex w-fit gap-2 rounded-full bg-white/95 backdrop-blur-md border border-[#E0E3E7] px-1.5 shadow-sm items-center",
           className
         )}
         style={{ height: panelHeight }}
@@ -159,7 +158,7 @@ function DockItem({
   const widthTransform = useTransform(
     mouseDistance,
     [-distance, 0, distance],
-    [34, magnification, 34]
+    [36, magnification, 36]
   );
 
   const width = useSpring(widthTransform, spring);
@@ -168,6 +167,7 @@ function DockItem({
     <motion.div
       ref={ref}
       style={{ width }}
+      whileTap={{ scale: 0.92 }}
       onHoverStart={() => isHovered.set(1)}
       onHoverEnd={() => isHovered.set(0)}
       onFocus={() => isHovered.set(1)}
@@ -210,19 +210,19 @@ function DockLabel({ children, className, placement = "bottom", ...rest }: DockL
     return () => unsubscribe();
   }, [isHovered]);
 
-  const yOffset = placement === "bottom" ? 8 : -10;
+  const yOffset = placement === "bottom" ? 6 : -10;
 
   return (
     <AnimatePresence>
       {isVisible && (
         <motion.div
-          initial={{ opacity: 0, y: 0 }}
-          animate={{ opacity: 1, y: yOffset }}
-          exit={{ opacity: 0, y: 0 }}
-          transition={{ duration: 0.16 }}
+          initial={{ opacity: 0, y: 0, scale: 0.95 }}
+          animate={{ opacity: 1, y: yOffset, scale: 1 }}
+          exit={{ opacity: 0, y: 0, scale: 0.95 }}
+          transition={{ duration: 0.16, ease: [0.2, 0, 0, 1] }}
           className={cn(
-            "pointer-events-none absolute left-1/2 z-50 w-fit whitespace-pre rounded-md border border-[#E0E3E7] bg-white px-2.5 py-0.5 text-[11px] font-medium text-[#202124] shadow-sm",
-            placement === "bottom" ? "-bottom-6" : "-top-7",
+            "pointer-events-none absolute left-1/2 z-50 w-fit whitespace-pre rounded-full border border-[#E0E3E7] bg-white/95 backdrop-blur-sm px-2.5 py-0.5 text-[11px] font-semibold text-[#202124] shadow-sm",
+            placement === "bottom" ? "-bottom-7" : "-top-7",
             className
           )}
           role="tooltip"
@@ -238,7 +238,7 @@ function DockLabel({ children, className, placement = "bottom", ...rest }: DockL
 function DockIcon({ children, className, ...rest }: DockIconProps) {
   const restProps = rest as DockInjectedProps;
   const width = restProps.width;
-  const fallbackWidth = useMotionValue(34);
+  const fallbackWidth = useMotionValue(36);
   const widthTransform = useTransform(width ?? fallbackWidth, (val) => val * 0.48);
 
   return (

@@ -1,5 +1,6 @@
-import React, { useState } from "react";
+import React, { useEffect, useState } from "react";
 import { Link } from "react-router-dom";
+import { AnimatePresence, motion } from "framer-motion";
 import { QRCodeSVG } from "qrcode.react";
 import { X, Copy, Check, ExternalLink, QrCode } from "lucide-react";
 import { METRO_LINES } from "../data/puneMetroData";
@@ -14,7 +15,14 @@ interface QrModalProps {
 export const QrModal: React.FC<QrModalProps> = ({ station, isOpen, onClose }) => {
   const [copied, setCopied] = useState(false);
 
-  if (!isOpen) return null;
+  useEffect(() => {
+    if (!isOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key === "Escape") onClose();
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [isOpen, onClose]);
 
   const riderPath = `/rider?station=${encodeURIComponent(station.id)}`;
   const fullUrl =
@@ -32,13 +40,27 @@ export const QrModal: React.FC<QrModalProps> = ({ station, isOpen, onClose }) =>
   };
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-[#202124]/40 p-4"
-      role="dialog"
-      aria-modal="true"
-      aria-labelledby="qr-modal-title"
-    >
-      <div className="w-full max-w-sm bg-white rounded-2xl border border-[#E0E3E7] shadow-lg overflow-hidden">
+    <AnimatePresence>
+      {isOpen && (
+        <motion.div
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.16 }}
+          onClick={onClose}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-[#202124]/40 backdrop-blur-[2px] p-4"
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="qr-modal-title"
+        >
+          <motion.div
+            initial={{ opacity: 0, scale: 0.96, y: 8 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={{ opacity: 0, scale: 0.96, y: 8 }}
+            transition={{ duration: 0.18, ease: [0.2, 0, 0, 1] }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-sm bg-white rounded-2xl border border-[#E0E3E7] shadow-lg overflow-hidden"
+          >
         <div className="h-[3px] w-full" style={{ backgroundColor: line.color }} />
 
         <div className="p-5">
@@ -110,13 +132,15 @@ export const QrModal: React.FC<QrModalProps> = ({ station, isOpen, onClose }) =>
             <button
               type="button"
               onClick={onClose}
-              className="h-10 px-4 rounded-lg border border-[#E0E3E7] bg-white text-[13px] font-medium text-[#202124] hover:bg-[#F8F9FA]"
+              className="h-10 px-4 rounded-lg border border-[#E0E3E7] bg-white text-[13px] font-medium text-[#202124] hover:bg-[#F8F9FA] cursor-pointer"
             >
               Done
             </button>
           </div>
         </div>
-      </div>
-    </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
